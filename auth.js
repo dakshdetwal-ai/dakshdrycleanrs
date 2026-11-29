@@ -287,8 +287,12 @@
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectTo("reset-password.html") });
       if (error) throw error;
-      showMessage($("#authMessage"), "If an account exists for that email, a password reset link has been sent. Check your inbox.");
-      forgotForm.reset();
+      forgotForm.hidden = true;
+      const confirmation = $("#forgotConfirmation");
+      if (confirmation) confirmation.hidden = false;
+      document.querySelector(".auth-card h2")?.setAttribute("hidden", "");
+      document.querySelector(".auth-card .auth-subtitle")?.setAttribute("hidden", "");
+      document.querySelector(".auth-card .auth-switch")?.setAttribute("hidden", "");
     } catch (error) {
       showMessage($("#authMessage"), error.message || "Could not send the reset email.", true);
     } finally { setBusy(button, false, "Send reset link →"); }
