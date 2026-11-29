@@ -55,22 +55,17 @@ function filterPrices() {
   const query = (priceSearch?.value || "").trim().toLowerCase();
   let visibleCount = 0;
   priceGroups.forEach(group => {
-    clearPriceHighlights(group);
     const categoryMatches = activeCategory === "all" || group.dataset.group === activeCategory;
-    const rows = [...group.querySelectorAll("tbody tr")];
-    let matchingRows = 0;
+    const cards = [...group.querySelectorAll(".garment-card")];
     const titleMatches = group.querySelector(".group-title")?.textContent.toLowerCase().includes(query);
-    rows.forEach(row => {
-      const matches = !query || titleMatches || row.textContent.toLowerCase().includes(query);
-      row.hidden = !matches;
-      if (matches) matchingRows++;
+    let matches = 0;
+    cards.forEach(card => {
+      const show = !query || titleMatches || card.dataset.search.includes(query);
+      card.hidden = !show;
+      if (show) matches++;
     });
-    const visible = categoryMatches && (!query || titleMatches || matchingRows > 0);
-    group.hidden = !visible;
-    if (visible) {
-      visibleCount++;
-      if (query) highlightPriceMatches(group, query);
-    }
+    group.hidden = !categoryMatches || (!!query && !titleMatches && matches === 0);
+    if (!group.hidden) visibleCount++;
   });
   if (priceNoResults) priceNoResults.hidden = visibleCount > 0;
 }
@@ -79,7 +74,74 @@ categoryTabs.forEach(button => button.addEventListener("click", () => {
   categoryTabs.forEach(tab => tab.classList.toggle("active", tab === button));
   filterPrices();
 }));
+
 priceSearch?.addEventListener("input", filterPrices);
+
+// Convert the published price rows into interactive garment cards.
+const priceImageByGroup = {men:"assets/service-ironing.svg",women:"assets/service-wash.svg",home:"assets/service-dryclean.svg"};
+document.querySelectorAll(".price-group").forEach(group => {
+  const source = group.querySelector(".table-scroll");
+  if (!source) return;
+  const grid = document.createElement("div");
+  grid.className = "garment-card-grid";
+  source.querySelectorAll("tbody tr").forEach(row => {
+    const cells = [...row.querySelectorAll("td")];
+    if (cells.length < 4) return;
+    const title = cells[0].childNodes[0]?.textContent.trim() || cells[0].textContent.trim();
+    const special = cells[0].querySelector("small")?.textContent.trim() || "";
+    const prices = cells.slice(1,4).map(cell => cell.textContent.trim());
+    const card = document.createElement("article");
+    card.className = "garment-card";
+    card.dataset.search = (title+" "+group.textContent+" "+special).toLowerCase();
+    const img = document.createElement("img");
+    img.className = "garment-card-image"; img.src = priceImageByGroup[group.dataset.group] || "assets/laundry-showcase.svg";
+    img.alt = title+" garment"; img.loading = "lazy";
+    const body = document.createElement("div"); body.className = "garment-card-body";
+    const category = document.createElement("span"); category.className = "garment-card-category";
+    category.textContent = group.querySelector(".group-title h3").textContent;
+    const heading = document.createElement("h4"); heading.textContent = title;
+    const note = document.createElement("p"); note.className = "garment-card-special"; note.textContent = special || "Professional garment care";
+    const priceGrid = document.createElement("div"); priceGrid.className = "garment-card-prices";
+    ["Ironing","Wash + Iron","Dry Cleaning"].forEach((label,i) => {
+      const cell = document.createElement("div"); cell.className = "garment-price";
+      const name = document.createElement("span"); name.textContent = label;
+      const amount = document.createElement("strong"); amount.textContent = prices[i];
+      cell.append(name,amount); priceGrid.appendChild(cell);
+    });
+    const controls = document.createElement("div"); controls.className = "garment-card-controls";
+    const service = document.createElement("select"); service.setAttribute("aria-label","Service for "+title);
+    [["","Choose service"],["Iron","Ironing · "+prices[0]],["Wash","Wash + Iron · "+prices[1]],["Dry Clean","Dry Cleaning · "+prices[2]]].forEach(([value,label],i) => {
+      const option = document.createElement("option"); option.value = value; option.textContent = label;
+      if (i && /unavailable|inspection|ask for quote/i.test(prices[i-1])) option.disabled = true;
+      service.appendChild(option);
+    });
+    const qty = document.createElement("input"); qty.type="number"; qty.min="1"; qty.step="1"; qty.value="1"; qty.setAttribute("aria-label","Quantity for "+title);
+    const add = document.createElement("button"); add.type="button"; add.className="garment-add-button"; add.textContent="Add to Order";
+    add.addEventListener("click", () => {
+      if (!service.value) { service.focus(); service.setCustomValidity("Choose an available service."); service.reportValidity(); return; }
+      const quantity = Number(qty.value);
+      if (!Number.isInteger(quantity) || quantity < 1) { qty.focus(); qty.reportValidity(); return; }
+      const unitPrice = Number(prices[service.selectedIndex-1].replace(/[^0-9.]/g,""));
+      if (!Number.isFinite(unitPrice)) return;
+      const rows = document.getElementById("garmentEntries");
+      const template = document.getElementById("garmentEntryTemplate");
+      if (!rows || !template) return;
+      const fragment = template.content.cloneNode(true);
+      const entry = fragment.querySelector(".garment-entry");
+      const garment = entry.querySelector('[name="garmentType"]');
+      const custom = document.createElement("option"); custom.value=title; custom.textContent=title; custom.selected=true; garment.appendChild(custom);
+      entry.querySelector('[name="garmentService"]').value=service.value;
+      entry.querySelector('[name="garmentQuantity"]').value=String(quantity);
+      entry.dataset.unitPrice=String(unitPrice);
+      rows.appendChild(fragment);
+      refreshGarmentRows(); updateOrderSummary();
+      document.getElementById("order")?.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    controls.append(service,qty,add); body.append(category,heading,note,priceGrid,controls); card.append(img,body); grid.appendChild(card);
+  });
+  source.replaceWith(grid);
+});
+
 
 // Public pickup requests go through the Cloudflare Worker.
 // This keeps ordering simple for customers: no account is required.
@@ -123,7 +185,8 @@ function updateOrderSummary() {
   const items = [...garmentEntries.querySelectorAll(".garment-entry")].map(row => ({
     garment: row.querySelector('[name="garmentType"]')?.value || "",
     service: row.querySelector('[name="garmentService"]')?.value || "",
-    quantity: Number(row.querySelector('[name="garmentQuantity"]')?.value || 0)
+    quantity: Number(row.querySelector('[name="garmentQuantity"]')?.value || 0),
+    unitPrice: Number(row.dataset.unitPrice || SERVICE_ESTIMATE_RATES[row.querySelector('[name="garmentService"]')?.value] || 0)
   })).filter(item => item.garment && item.service && Number.isInteger(item.quantity) && item.quantity > 0);
   const clothCount = items.reduce((total, item) => total + item.quantity, 0);
   const packaging = orderForm?.querySelector('[name="packaging"]')?.value === "Yes" ? clothCount : 0;
@@ -136,7 +199,7 @@ function updateOrderSummary() {
     summaryLines.appendChild(empty);
   } else {
     items.forEach(item => {
-      const lineTotal = SERVICE_ESTIMATE_RATES[item.service] * item.quantity;
+      const lineTotal = item.unitPrice * item.quantity;
       subtotal += lineTotal;
       const line = document.createElement("div");
       line.className = "summary-line";
