@@ -206,3 +206,25 @@ mark.price-match{background:#b7f5dd;color:#063b2a;border-radius:3px;padding:0 2p
 
 .packaging-warning{display:block;margin-top:8px;padding:9px 10px;border-left:3px solid #d58a24;border-radius:6px;background:#fff4df;color:#87530e;font-size:10px;line-height:1.5;font-weight:600}
 .packaging-warning[hidden]{display:none}
+
+
+/* Interactive garment pricing cards */
+.garment-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.garment-card{display:grid;grid-template-columns:116px minmax(0,1fr);gap:16px;padding:15px;background:linear-gradient(145deg,#102d40,#091d2c);border:1px solid #23495e;border-radius:18px;min-width:0;transition:transform .2s,border-color .2s,box-shadow .2s}
+.garment-card:hover{transform:translateY(-3px);border-color:#35d1df;box-shadow:0 14px 34px #020d1680}
+.garment-card[hidden]{display:none}
+.garment-card-image{width:116px;height:138px;object-fit:contain;background:#f4f8f9;border-radius:13px;padding:8px}
+.garment-card-body{min-width:0}
+.garment-card-category{display:inline-block;color:#48d8e4;font-size:9px;letter-spacing:.11em;text-transform:uppercase;margin:2px 0 5px}
+.garment-card h4{font:800 16px/1.3 "Manrope",sans-serif;color:#f4fbff;margin:0 0 4px}
+.garment-card-special{font-size:10px;color:#91aebe;margin:0 0 10px;min-height:14px}
+.garment-card-prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 12px}
+.garment-price{background:#0a1b29;border:1px solid #234357;border-radius:9px;padding:8px 7px;min-width:0}
+.garment-price span,.garment-price strong{display:block}
+.garment-price span{font-size:9px;line-height:1.35;color:#9ab0bd;min-height:25px}
+.garment-price strong{font-size:13px;color:#48d8e4;margin-top:3px;overflow-wrap:anywhere}
+.garment-card-controls{display:grid;grid-template-columns:minmax(0,1fr)64px auto;gap:7px;align-items:center}
+.garment-card-controls select,.garment-card-controls input{width:100%;min-width:0;height:38px;border:1px solid #34566a;border-radius:9px;background:#071a28;color:#eaf6fa;padding:0 8px;font-size:10px}
+.garment-add-button{height:38px;border:0;border-radius:9px;background:#32cbd9;color:#06212c;font-size:10px;font-weight:800;padding:0 12px;white-space:nowrap;cursor:pointer}
+.garment-add-button:hover{background:#73e6ec}
+@media(max-width:760px){.garment-card-grid{grid-template-columns:1fr}.garment-card{grid-template-columns:94px minmax(0,1fr);gap:12px;padding:12px}.garment-card-image{width:94px;height:124px}.garment-card-prices{gap:4px}.garment-price{padding:7px 5px}.garment-price span{font-size:8px}.garment-price strong{font-size:12px}.garment-card-controls{grid-template-columns:minmax(0,1fr)54px}.garment-add-button{grid-column:1/-1}}
