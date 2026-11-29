@@ -87,12 +87,14 @@ document.querySelectorAll(".price-group").forEach(group => {
   source.querySelectorAll("tbody tr").forEach(row => {
     const cells = [...row.querySelectorAll("td")];
     if (cells.length < 4) return;
-    const title = cells[0].childNodes[0]?.textContent.trim() || cells[0].textContent.trim();
+    const rowTitle = cells[0].childNodes[0]?.textContent.trim() || cells[0].textContent.trim();
+    const titles = rowTitle.split(",").map(name => name.trim()).filter(Boolean);
     const special = cells[0].querySelector("small")?.textContent.trim() || "";
     const prices = cells.slice(1,4).map(cell => cell.textContent.trim());
+    titles.forEach(title => {
     const card = document.createElement("article");
     card.className = "garment-card";
-    card.dataset.search = (title+" "+group.textContent+" "+special).toLowerCase();
+    card.dataset.search = (title+" "+group.querySelector(".group-title h3").textContent+" "+special).toLowerCase();
     const img = document.createElement("img");
     img.className = "garment-card-image"; img.src = priceImageByGroup[group.dataset.group] || "assets/laundry-showcase.svg";
     img.alt = title+" garment"; img.loading = "lazy";
@@ -115,6 +117,7 @@ document.querySelectorAll(".price-group").forEach(group => {
       if (i && /unavailable|inspection|ask for quote/i.test(prices[i-1])) option.disabled = true;
       service.appendChild(option);
     });
+    service.addEventListener("change", () => service.setCustomValidity(""));
     const qty = document.createElement("input"); qty.type="number"; qty.min="1"; qty.step="1"; qty.value="1"; qty.setAttribute("aria-label","Quantity for "+title);
     const add = document.createElement("button"); add.type="button"; add.className="garment-add-button"; add.textContent="Add to Order";
     add.addEventListener("click", () => {
@@ -138,6 +141,8 @@ document.querySelectorAll(".price-group").forEach(group => {
       document.getElementById("order")?.scrollIntoView({behavior:"smooth",block:"start"});
     });
     controls.append(service,qty,add); body.append(category,heading,note,priceGrid,controls); card.append(img,body); grid.appendChild(card);
+  });
+      });
   });
   source.replaceWith(grid);
 });
